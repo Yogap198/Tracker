@@ -1,0 +1,87 @@
+// Income Planner Dashboard - React + Tailwind // Features: Monthly Summary, Airdrop Tracker, Charts // Includes: Editable inputs, responsive layout, yearly overview
+
+import { useState } from 'react'; import { Card, CardContent } from "@/components/ui/card"; import { Input } from "@/components/ui/input"; import { Button } from "@/components/ui/button"; import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"; import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+
+const months = [ "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" ];
+
+const categories = [ "Quest (Gains)", "Retro", "Depin", "Tesnet", "Paste (X, Form)", "Mini Apps", "Exchange", "Other" ];
+
+export default function Dashboard() { const [data, setData] = useState( months.map(month => ({ month, entries: categories.map(cat => ({ category: cat, reward: 0, cost: 0, note: "" })), })) );
+
+const [airdrops, setAirdrops] = useState([ { project: "", category: "Exchange", status: "", date: "", wallet: "", source: "", reward: 0, cost: 0 } ]);
+
+const handleChange = (monthIndex, catIndex, field, value) => { const updated = [...data]; updated[monthIndex].entries[catIndex][field] = field !== 'note' ? parseFloat(value || 0) : value; setData(updated); };
+
+const handleAirdropChange = (i, field, value) => { const updated = [...airdrops]; updated[i][field] = field === 'reward' || field === 'cost' ? parseFloat(value || 0) : value; setAirdrops(updated); };
+
+const addAirdrop = () => { setAirdrops([...airdrops, { project: "", category: "Exchange", status: "", date: "", wallet: "", source: "", reward: 0, cost: 0 }]); };
+
+const summary = data.map(({ month, entries }) => { const monthlyReward = entries.reduce((sum, e) => sum + e.reward, 0); const monthlyCost = entries.reduce((sum, e) => sum + e.cost, 0); return { month, reward: monthlyReward, cost: monthlyCost, net: monthlyReward - monthlyCost, }; });
+
+return ( <div className="p-4 space-y-4"> <Tabs defaultValue="January"> <TabsList className="grid grid-cols-6 sm:grid-cols-12"> {months.map((m, i) => ( <TabsTrigger key={i} value={m}>{m.slice(0, 3)}</TabsTrigger> ))} </TabsList> {data.map((monthData, mIdx) => ( <TabsContent key={mIdx} value={monthData.month}> <Card> <CardContent className="overflow-auto"> <table className="w-full text-sm"> <thead> <tr className="bg-gray-100"> <th>Category</th><th>Reward</th><th>Cost</th><th>Net Income</th><th>Note</th> </tr> </thead> <tbody> {monthData.entries.map((entry, cIdx) => ( <tr key={cIdx}> <td>{entry.category}</td> <td><Input type="number" value={entry.reward} onChange={e => handleChange(mIdx, cIdx, 'reward', e.target.value)} /></td> <td><Input type="number" value={entry.cost} onChange={e => handleChange(mIdx, cIdx, 'cost', e.target.value)} /></td> <td>{(entry.reward - entry.cost).toFixed(2)}</td> <td><Input value={entry.note} onChange={e => handleChange(mIdx, cIdx, 'note', e.target.value)} /></td> </tr> ))} </tbody> </table> </CardContent> </Card> </TabsContent> ))} </Tabs>
+
+<div className="grid sm:grid-cols-3 gap-4">
+    <Card><CardContent><h2 className="text-lg font-bold">Monthly Income Chart</h2>
+      <ResponsiveContainer width="100%" height={200}>
+        <BarChart data={summary}>
+          <XAxis dataKey="month" /><YAxis /><Tooltip />
+          <Bar dataKey="net" fill="#4ade80" />
+        </BarChart>
+      </ResponsiveContainer>
+    </CardContent></Card>
+
+    <Card><CardContent><h2 className="text-lg font-bold">Monthly Reward</h2>
+      <ResponsiveContainer width="100%" height={200}>
+        <LineChart data={summary}>
+          <XAxis dataKey="month" /><YAxis /><Tooltip />
+          <Line type="monotone" dataKey="reward" stroke="#3b82f6" />
+        </LineChart>
+      </ResponsiveContainer>
+    </CardContent></Card>
+
+    <Card><CardContent><h2 className="text-lg font-bold">Monthly Cost</h2>
+      <ResponsiveContainer width="100%" height={200}>
+        <LineChart data={summary}>
+          <XAxis dataKey="month" /><YAxis /><Tooltip />
+          <Line type="monotone" dataKey="cost" stroke="#ef4444" />
+        </LineChart>
+      </ResponsiveContainer>
+    </CardContent></Card>
+  </div>
+
+  <Card>
+    <CardContent>
+      <div className="flex justify-between items-center">
+        <h2 className="text-lg font-bold">Airdrop Tracker</h2>
+        <Button onClick={addAirdrop}>+ Add Row</Button>
+      </div>
+      <div className="overflow-auto mt-2">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="bg-gray-100">
+              <th>Project</th><th>Category</th><th>Status</th><th>Date</th><th>Wallet</th><th>Source</th><th>Reward</th><th>Cost</th><th>Net</th>
+            </tr>
+          </thead>
+          <tbody>
+            {airdrops.map((air, i) => (
+              <tr key={i}>
+                <td><Input value={air.project} onChange={e => handleAirdropChange(i, 'project', e.target.value)} /></td>
+                <td><Input value={air.category} onChange={e => handleAirdropChange(i, 'category', e.target.value)} /></td>
+                <td><Input value={air.status} onChange={e => handleAirdropChange(i, 'status', e.target.value)} /></td>
+                <td><Input type="date" value={air.date} onChange={e => handleAirdropChange(i, 'date', e.target.value)} /></td>
+                <td><Input value={air.wallet} onChange={e => handleAirdropChange(i, 'wallet', e.target.value)} /></td>
+                <td><Input value={air.source} onChange={e => handleAirdropChange(i, 'source', e.target.value)} /></td>
+                <td><Input type="number" value={air.reward} onChange={e => handleAirdropChange(i, 'reward', e.target.value)} /></td>
+                <td><Input type="number" value={air.cost} onChange={e => handleAirdropChange(i, 'cost', e.target.value)} /></td>
+                <td>{(air.reward - air.cost).toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </CardContent>
+  </Card>
+</div>
+
+); }
+
